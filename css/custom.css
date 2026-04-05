@@ -1,0 +1,66 @@
+/* Navbar Styling */
+.navbar-brand {
+    font-size: 1.2rem;
+}
+
+/* Kartu Kambing */
+.kambing-card {
+    border: none;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.kambing-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+}
+.kambing-img {
+    height: 200px;
+    object-fit: cover;
+}
+
+/* Harga styling */
+.harga {
+    font-weight: bold;
+    font-size: 1.1rem;
+    color: #28a745;
+}
+
+/* Background body */
+body {
+    background-color: #f8f9fa;
+}
+
+/* Table styling */
+.table-hover tbody tr:hover {
+    background-color: #f1f3f5;
+}
+
+/* Action buttons in table */
+.table .btn {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.85rem;
+}
+/* Pre inside table cell */
+td pre {
+    background: #f8f9fa;
+    border-radius: 4px;
+    padding: 4px 6px;
+}
+
+/* Untuk tabel agar rapi */
+.table-hover tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+/* Heading warna biru */
+.text-primary {
+    color: #0d6efd !important;
+}
+
+/* Navbar brand */
+.navbar-brand {
+    font-size: 1.25rem;
+}
+
+
+
