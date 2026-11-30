@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../inc/auth.php';
 require_role(role: 'user');
 require_once __DIR__ . '/../inc/config.php';
+require_once __DIR__ . '/../inc/functions.php';
 
 
 $user_id = $_SESSION['user']['id'] ?? 0;
@@ -193,10 +194,17 @@ function format_ribuan($v) {
                         <?php if ($hasSub): ?>
                             <select name="nilai[<?= $kid ?>]" class="form-select">
                                 <option value="">-- Pilih --</option>
-                                <?php foreach ($subList[$kid] as $s): ?>
+                                <?php 
+                                foreach ($subList[$kid] as $s): 
+                                    $nama_tampil = $s['nama'];
+                                    $ket = get_sub_kriteria_description($kr['nama'], $s['nama']);
+                                    if ($ket) {
+                                        $nama_tampil .= " (" . $ket . ")";
+                                    }
+                                ?>
                                     <option value="<?= $s['id'] ?>"
                                         <?= ((string)$current === (string)$s['id']) ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars($s['nama']) ?>
+                                        <?= htmlspecialchars($nama_tampil) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>

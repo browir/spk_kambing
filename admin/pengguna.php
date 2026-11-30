@@ -252,6 +252,7 @@ try {
         </div>
 
     </div>
+    <?php include __DIR__ . '/../inc/footer.php'; ?>
 </div>
 
 
@@ -272,7 +273,6 @@ try {
             </div>
         </div>
     </div>
-    <?php include __DIR__ . '/../inc/footer.php'; ?>
 </div>
 
 

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../inc/auth.php';
 require_role(role: 'user');
 require_once __DIR__ . '/../inc/config.php';
+require_once __DIR__ . '/../inc/functions.php';
 
 $smart = require __DIR__ . '/../inc/smart.php';
 
@@ -42,7 +43,14 @@ if ($filter_aktif && $num_active_filters > 0) {
             
             if ($row) {
                 $match_count++;
-                $matched_details[] = "<strong>{$row['kriteria']}:</strong> {$row['sub']}";
+                
+                $nama_sub = $row['sub'];
+                $ket = get_sub_kriteria_description($row['kriteria'], $row['sub']);
+                if ($ket) {
+                    $nama_sub .= " (" . $ket . ")";
+                }
+
+                $matched_details[] = "<strong>{$row['kriteria']}:</strong> " . htmlspecialchars($nama_sub);
             }
         }
         
@@ -144,10 +152,16 @@ function fmt_score($v) {
                         <?php 
                         $stmt_sub = $pdo->prepare("SELECT * FROM sub_kriteria WHERE kriteria_id = ? ORDER BY id ASC");
                         $stmt_sub->execute([$kr['id']]);
+                        
                         while($sub = $stmt_sub->fetch()):
+                            $nama_tampil = $sub['nama'];
+                            $ket = get_sub_kriteria_description($kr['nama'], $sub['nama']);
+                            if ($ket) {
+                                $nama_tampil .= " (" . $ket . ")";
+                            }
                         ?>
                         <option value="<?= $sub['id'] ?>" <?= (isset($filters[$kr['id']]) && $filters[$kr['id']] == $sub['id']) ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($sub['nama']) ?>
+                            <?= htmlspecialchars($nama_tampil) ?>
                         </option>
                         <?php endwhile; ?>
                     </select>

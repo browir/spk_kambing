@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $title ?? 'Aplikasi Kambing' ?></title>
+<title><?= $title ?? 'SPK Pemilihan Kambing Berkualitas' ?></title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 <style>
@@ -9,21 +9,24 @@ body {
     display: flex;
     min-height: 100vh;
     font-family: Arial, sans-serif;
+    background: #212529;    
 }
 
 /* Sidebar */
 .sidebar {
     width: 260px;
+    flex-shrink: 0;
     background: #212529;
     color: #fff;
     display: flex;
     flex-direction: column;
-    padding: 60px 15px 20px 15px; /* Tambah ruang di atas untuk toggle */
-    position: fixed;
+    padding: 60px 15px 20px 15px;
+    position: sticky;
     top: 0;
     left: 0;
-    height: 100%;
-    transition: all 0.3s ease;
+    height: 100vh;
+    overflow-y: auto;
+    transition: width 0.3s ease, background 0.3s ease;
     z-index: 1000;
 }
 .sidebar.collapsed {
@@ -95,7 +98,9 @@ body {
     flex-grow: 1;
     padding: 20px;
     background: #f8f9fa;
-    transition: margin-left 0.3s;
+    transition: width 0.3s ease, padding 0.3s ease;
+    margin-left: 0 !important;
+    min-width: 0;
 }
 </style>
 <script>
