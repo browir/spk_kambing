@@ -4,8 +4,7 @@
         <div class="row align-items-center">
             <div class="col-md-12 text-center">
                 <p class="text-muted mb-0">
-                    &copy; <?php echo date('Y'); ?> <strong>Aplikasi Penentuan Induk Ikan Gabus – Metode SAW</strong>.
-                    BPBAT Mandiangin, Kalimantan Selatan
+                    &copy; <?php echo date('Y'); ?> <strong>ADIMAS FAJAR</strong> – 310122023679
                 </p>
             </div>
         </div>
