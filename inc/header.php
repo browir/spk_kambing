@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $title ?? 'SPK Pemilihan Kambing Berkualitas' ?></title>
+<title><?= htmlspecialchars($title ?? 'SPK Induk Ikan Gabus - SAW') ?></title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 <style>
@@ -102,11 +102,38 @@ body {
     margin-left: 0 !important;
     min-width: 0;
 }
+
+/* Komponen umum halaman */
+.card { border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+.btn { border-radius: 8px; }
+.table thead th { text-align: center; vertical-align: middle; }
+.table td { vertical-align: middle; }
+#toast-container { position: fixed; top: 20px; right: 20px; z-index: 2050; }
+.toast-custom { min-width: 300px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.2); margin-bottom: 10px; }
+
+/* Responsif: sidebar otomatis ringkas di layar kecil */
+@media (max-width: 768px) {
+    .content { padding: 12px; }
+    .sidebar { padding-top: 55px; }
+}
+
+/* Cetak / simpan PDF */
+@media print {
+    .sidebar, .no-print, footer { display: none !important; }
+    body { display: block; background: #fff; }
+    .content { padding: 0; background: #fff; }
+}
 </style>
 <script>
 document.addEventListener("DOMContentLoaded", function() {
     const toggleBtn = document.querySelector(".toggle-btn");
     const sidebar = document.querySelector(".sidebar");
+
+    if (!toggleBtn || !sidebar) return;
+
+    if (window.innerWidth <= 768) {
+        sidebar.classList.add("collapsed");
+    }
 
     toggleBtn.addEventListener("click", function() {
         sidebar.classList.toggle("collapsed");

@@ -1,13 +1,12 @@
 <?php
-require_once __DIR__ . '/inc/auth.php';
+require_once __DIR__ . '/inc/config.php';
 
-if (!is_logged_in()) {
+if (!isset($_SESSION['user']['user_id'])) {
     header("Location: login.php");
     exit;
 }
 
-$user = current_user();
-if ($user['role'] === 'admin') {
+if ($_SESSION['user']['role'] === 'admin') {
     header("Location: admin/dashboard.php");
 } else {
     header("Location: user/dashboard.php");

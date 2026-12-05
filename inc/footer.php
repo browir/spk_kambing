@@ -4,8 +4,8 @@
         <div class="row align-items-center">
             <div class="col-md-12 text-center">
                 <p class="text-muted mb-0">
-                    &copy; <?php echo date('Y'); ?> <strong>Sistem Pemilihan Kambing SMART</strong>. 
-                    Dibuat oleh: <a href="mailto:rwrisnawati2003@gmail.com" class="text-decoration-none text-primary">rwrisnawati2003@gmail.com</a>
+                    &copy; <?php echo date('Y'); ?> <strong>Aplikasi Penentuan Induk Ikan Gabus – Metode SAW</strong>.
+                    BPBAT Mandiangin, Kalimantan Selatan
                 </p>
             </div>
         </div>

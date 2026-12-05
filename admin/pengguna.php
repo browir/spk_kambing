@@ -1,174 +1,131 @@
 <?php
 require_once __DIR__ . '/../inc/auth.php';
-
 require_role('admin');
-require_once __DIR__ . '/../inc/config.php';
+require_once __DIR__ . '/../inc/functions.php';
 
-$error = "";
-$success = "";
+$self_id = current_user_id();
+$role_ok = fn($r) => in_array($r, ['admin', 'user'], true);
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $aksi = $_POST['aksi'] ?? '';
 
+    /* ---------- Tambah ---------- */
+    if ($aksi === 'tambah') {
+        $username = trim($_POST['username'] ?? '');
+        $password = $_POST['password'] ?? '';
+        $role     = $_POST['role'] ?? 'user';
 
-
-if (isset($_POST['add'])) {
-    $username = trim($_POST['username']);
-    $password = trim($_POST['password']);
-    $role = $_POST['role'];
-
-    try {
-        
-        $cek = $pdo->prepare("SELECT COUNT(*) FROM users WHERE username=?");
+        $cek = $pdo->prepare("SELECT COUNT(*) FROM users WHERE username = ?");
         $cek->execute([$username]);
-        if ($cek->fetchColumn() > 0) {
-            $error = "⚠️ Nama Pengguna sudah digunakan!";
+        if ($username === '' || $password === '') {
+            set_flash('danger', 'Nama pengguna dan kata sandi wajib diisi.');
+        } elseif (strlen($password) < 6) {
+            set_flash('danger', 'Kata sandi minimal 6 karakter.');
+        } elseif (!$role_ok($role)) {
+            set_flash('danger', 'Role tidak valid.');
+        } elseif ($cek->fetchColumn() > 0) {
+            set_flash('danger', 'Nama pengguna sudah digunakan.');
         } else {
-            if ($username && $password) {
-                
-                $hash = password_hash($password, PASSWORD_BCRYPT);
-                $stmt = $pdo->prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)");
-                $stmt->execute([$username, $hash, $role]);
-                $success = "✅ Pengguna berhasil ditambahkan.";
-            } else {
-                $error = "⚠️ Nama Pengguna dan password wajib diisi!";
-            }
+            $pdo->prepare("INSERT INTO users (username, password, role) VALUES (?, ?, ?)")
+                ->execute([$username, password_hash($password, PASSWORD_DEFAULT), $role]);
+            set_flash('success', "Pengguna {$username} berhasil ditambahkan.");
         }
-    } catch (PDOException $e) {
-        error_log("Error adding user: " . $e->getMessage());
-        $error = "Terjadi kesalahan database saat menambahkan pengguna.";
+        redirect('pengguna.php');
     }
-}
 
+    /* ---------- Ubah (opsional reset kata sandi) ---------- */
+    if ($aksi === 'ubah') {
+        $id       = (int)($_POST['id'] ?? 0);
+        $username = trim($_POST['username'] ?? '');
+        $role     = $_POST['role'] ?? 'user';
+        $password = $_POST['password'] ?? '';
 
-if (isset($_POST['update'])) {
-    $id = $_POST['id'];
-    $username = trim($_POST['username']);
-    $role = $_POST['role'];
-
-    try {
-        
-        $cek = $pdo->prepare("SELECT COUNT(*) FROM users WHERE username=? AND id<>?");
+        $cek = $pdo->prepare("SELECT COUNT(*) FROM users WHERE username = ? AND user_id <> ?");
         $cek->execute([$username, $id]);
-        if ($cek->fetchColumn() > 0) {
-            $error = "⚠️ Nama Pengguna sudah digunakan oleh pengguna lain!";
+        if ($username === '' || !$role_ok($role)) {
+            set_flash('danger', 'Data pengguna tidak valid.');
+        } elseif ($cek->fetchColumn() > 0) {
+            set_flash('danger', 'Nama pengguna sudah digunakan oleh pengguna lain.');
+        } elseif ($id === $self_id && $role !== 'admin') {
+            set_flash('danger', 'Anda tidak bisa menurunkan role akun Anda sendiri.');
+        } elseif ($password !== '' && strlen($password) < 6) {
+            set_flash('danger', 'Kata sandi baru minimal 6 karakter.');
         } else {
-            $stmt = $pdo->prepare("UPDATE users SET username=?, role=? WHERE id=?");
-            $stmt->execute([$username, $role, $id]);
-            $success = "✅ Data pengguna berhasil diperbarui.";
+            $pdo->prepare("UPDATE users SET username = ?, role = ? WHERE user_id = ?")->execute([$username, $role, $id]);
+            if ($password !== '') {
+                $pdo->prepare("UPDATE users SET password = ? WHERE user_id = ?")
+                    ->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+            }
+            if ($id === $self_id) $_SESSION['user']['username'] = $username;
+            set_flash('success', 'Data pengguna berhasil diperbarui' . ($password !== '' ? ' (kata sandi direset).' : '.'));
         }
-    } catch (PDOException $e) {
-        error_log("Error updating user: " . $e->getMessage());
-        $error = "Terjadi kesalahan database saat memperbarui pengguna.";
+        redirect('pengguna.php');
+    }
+
+    /* ---------- Hapus ---------- */
+    if ($aksi === 'hapus') {
+        $id = (int)($_POST['id'] ?? 0);
+        if ($id === $self_id) {
+            set_flash('danger', 'Anda tidak bisa menghapus akun Anda sendiri.');
+        } else {
+            // Induk milik pengguna ini tetap ada (user_id menjadi kosong); laporannya ikut terhapus.
+            $pdo->prepare("DELETE FROM users WHERE user_id = ?")->execute([$id]);
+            set_flash('success', 'Pengguna berhasil dihapus.');
+        }
+        redirect('pengguna.php');
     }
 }
 
-// Hapus Pengguna
-if (isset($_GET['delete'])) {
-    $id = $_GET['delete'];
-    if ($id != $_SESSION['user']['id']) { 
-        try {
-            $stmt = $pdo->prepare("DELETE FROM users WHERE id=?");
-            $stmt->execute([$id]);
-            $success = "✅ Pengguna berhasil dihapus.";
-        } catch (PDOException $e) {
-            error_log("Error deleting user: " . $e->getMessage());
-            $error = "Terjadi kesalahan database saat menghapus pengguna.";
-        }
-    } else {
-        $error = "⚠️ Anda tidak bisa menghapus akun Anda sendiri!";
-    }
-}
+$users = $pdo->query("
+    SELECT u.user_id, u.username, u.role,
+           (SELECT COUNT(*) FROM alternatif a WHERE a.user_id = u.user_id) AS jml_induk
+    FROM users u ORDER BY u.user_id ASC
+")->fetchAll(PDO::FETCH_ASSOC);
 
-
-try {
-    $users = $pdo->query("SELECT * FROM users ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
-} catch (PDOException $e) {
-    error_log("Error fetching users: " . $e->getMessage());
-    $users = []; 
-    $error = "Gagal memuat daftar pengguna dari database.";
-}
+$title = 'Manajemen Pengguna';
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <?php include __DIR__.'/../inc/header.php'; ?>
-    <meta charset="UTF-8">
-    <title>Manajemen Pengguna</title>
-    
-    <style>
-    .content { margin-left: 260px; 
-            padding: 20px; 
-            transition: margin-left 0.3s ease; 
-            position: relative;
-        }
-
-    .sidebar.collapsed ~ .content { 
-            margin-left: 70px; 
-        }
-    .card {
-        border-radius: 12px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-    }
-    .btn {
-        border-radius: 8px;
-    }
-    .table-responsive {
-        border-radius: 8px;
-        overflow-x: auto;
-    }
-    .table thead th {
-        border-bottom: 2px solid #dee2e6;
-    }
-    </style>
+    <?php include __DIR__ . '/../inc/header.php'; ?>
 </head>
 <body>
 <?php include __DIR__ . '/../inc/navbar.php'; ?>
 
+<div id="toast-container"></div>
+
 <div class="content">
     <div class="container-fluid">
-        
+
         <h3 class="fw-bold mb-4">👥 Manajemen Pengguna</h3>
 
-        <?php if ($error): ?>
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                <?= $error ?>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        <?php endif; ?>
-        <?php if ($success): ?>
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                <?= $success ?>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        <?php endif; ?>
-
-        
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-primary text-white fw-bold">➕ Tambah Pengguna Baru</div>
             <div class="card-body">
                 <form method="post" class="row g-3">
+                    <input type="hidden" name="aksi" value="tambah">
                     <div class="col-md-4">
                         <label class="form-label">Nama Pengguna</label>
-                        <input type="text" name="username" class="form-control" required placeholder="Masukkan username">
+                        <input type="text" name="username" class="form-control" required maxlength="50" placeholder="Masukkan nama pengguna">
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label">Kata Sandi</label>
-                        <input type="password" name="password" class="form-control" required placeholder="Kata sandi awal">
+                        <input type="password" name="password" class="form-control" required minlength="6" placeholder="Min. 6 karakter">
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-3">
                         <label class="form-label">Tingkat (Role)</label>
                         <select name="role" class="form-select">
+                            <option value="user">Pembudidaya</option>
                             <option value="admin">Admin</option>
-                            <option value="user">User</option>
                         </select>
                     </div>
                     <div class="col-md-2 d-flex align-items-end">
-                        <button class="btn btn-primary w-100" name="add"><i class="fas fa-user-plus me-1"></i> Tambah</button>
+                        <button class="btn btn-primary w-100"><i class="fas fa-user-plus me-1"></i> Tambah</button>
                     </div>
                 </form>
             </div>
         </div>
 
-        
         <div class="card shadow-sm">
             <div class="card-header bg-info text-white fw-bold">📋 Daftar Pengguna Sistem</div>
             <div class="card-body">
@@ -179,29 +136,29 @@ try {
                                 <th>No</th>
                                 <th>Nama Pengguna</th>
                                 <th>Tingkat</th>
+                                <th>Jumlah Induk</th>
                                 <th>Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($users as $i => $u): ?>
+                            <?php foreach ($users as $i => $u): $id = (int)$u['user_id']; ?>
                             <tr>
-                                <td><?= $i+1 ?></td>
-                                <td><?= htmlspecialchars($u['username']) ?></td>
+                                <td><?= $i + 1 ?></td>
+                                <td><?= e($u['username']) ?></td>
                                 <td>
-                                    <span class="badge rounded-pill <?= $u['role']=='admin'?'bg-primary':'bg-secondary' ?>">
-                                        <?= ucfirst($u['role']) ?>
+                                    <span class="badge rounded-pill <?= $u['role'] === 'admin' ? 'bg-primary' : 'bg-secondary' ?>">
+                                        <?= role_label($u['role']) ?>
                                     </span>
                                 </td>
-                                <td>
-                                    
-                                    <button class="btn btn-warning btn-sm me-2" data-bs-toggle="modal" data-bs-target="#editModal<?= $u['id'] ?>">
-                                        <i class="fas fa-edit"></i> Edit
+                                <td><?= $u['role'] === 'user' ? (int)$u['jml_induk'] : '-' ?></td>
+                                <td class="text-nowrap">
+                                    <button class="btn btn-warning btn-sm me-1" data-bs-toggle="modal" data-bs-target="#editModal<?= $id ?>">
+                                        <i class="fas fa-edit"></i> Ubah
                                     </button>
-                                    
-                                    <?php if ($u['id'] != $_SESSION['user']['id']): ?>
-                                        <button class="btn btn-danger btn-sm delete-btn" 
-                                                data-id="<?= $u['id'] ?>" 
-                                                data-username="<?= htmlspecialchars($u['username']) ?>">
+                                    <?php if ($id !== $self_id): ?>
+                                        <button type="button" class="btn btn-danger btn-sm btn-hapus"
+                                                data-action="pengguna.php" data-id="<?= $id ?>"
+                                                data-pesan="Hapus pengguna <?= e($u['username']) ?>? Induk miliknya tetap tersimpan tanpa pemilik, riwayat laporannya ikut terhapus.">
                                             <i class="fas fa-trash-alt"></i> Hapus
                                         </button>
                                     <?php else: ?>
@@ -209,41 +166,9 @@ try {
                                     <?php endif; ?>
                                 </td>
                             </tr>
-
-                            
-                            <div class="modal fade" id="editModal<?= $u['id'] ?>" tabindex="-1">
-                                <div class="modal-dialog">
-                                    <div class="modal-content">
-                                        <div class="modal-header bg-warning">
-                                            <h5 class="modal-title">Edit Pengguna: <?= htmlspecialchars($u['username']) ?></h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                        </div>
-                                        <form method="post">
-                                            <div class="modal-body">
-                                                <input type="hidden" name="id" value="<?= $u['id'] ?>">
-                                                <div class="mb-3">
-                                                    <label class="form-label fw-bold">Nama Pengguna</label>
-                                                    <input type="text" name="username" class="form-control" value="<?= htmlspecialchars($u['username']) ?>" required>
-                                                </div>
-                                                <div class="mb-3">
-                                                    <label class="form-label fw-bold">Tingkat (Role)</label>
-                                                    <select name="role" class="form-select">
-                                                        <option value="admin" <?= $u['role']=='admin'?'selected':'' ?>>Admin</option>
-                                                        <option value="user" <?= $u['role']=='user'?'selected':'' ?>>User</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                                                <button type="submit" name="update" class="btn btn-success">Simpan Perubahan</button>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
                             <?php endforeach; ?>
-                            <?php if (empty($users)): ?>
-                                <tr><td colspan="4" class="text-muted">Belum ada pengguna.</td></tr>
+                            <?php if (!$users): ?>
+                                <tr><td colspan="5" class="text-muted">Belum ada pengguna.</td></tr>
                             <?php endif; ?>
                         </tbody>
                     </table>
@@ -251,57 +176,46 @@ try {
             </div>
         </div>
 
+        <?php foreach ($users as $u): $id = (int)$u['user_id']; ?>
+        <div class="modal fade" id="editModal<?= $id ?>" tabindex="-1">
+            <div class="modal-dialog">
+                <form method="post" class="modal-content">
+                    <div class="modal-header bg-warning">
+                        <h5 class="modal-title">Ubah Pengguna: <?= e($u['username']) ?></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="aksi" value="ubah">
+                        <input type="hidden" name="id" value="<?= $id ?>">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Nama Pengguna</label>
+                            <input type="text" name="username" class="form-control" maxlength="50" value="<?= e($u['username']) ?>" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Tingkat (Role)</label>
+                            <select name="role" class="form-select">
+                                <option value="user" <?= $u['role'] === 'user' ? 'selected' : '' ?>>Pembudidaya</option>
+                                <option value="admin" <?= $u['role'] === 'admin' ? 'selected' : '' ?>>Admin</option>
+                            </select>
+                        </div>
+                        <div class="mb-1">
+                            <label class="form-label fw-bold">Reset Kata Sandi <small class="text-muted fw-normal">(kosongkan bila tidak diubah)</small></label>
+                            <input type="password" name="password" class="form-control" minlength="6" autocomplete="new-password">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-success">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <?php endforeach; ?>
+
     </div>
     <?php include __DIR__ . '/../inc/footer.php'; ?>
 </div>
 
-
-<div class="modal fade" id="deleteConfirmModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-2"></i> Konfirmasi Penghapusan</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                Anda akan menghapus pengguna **<span id="usernameToDelete" class="fw-bold"></span>**. 
-                Apakah Anda yakin? Tindakan ini tidak dapat dibatalkan.
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                <a id="confirmDeleteButton" href="#" class="btn btn-danger"><i class="fas fa-trash-alt me-1"></i> Hapus Permanen</a>
-            </div>
-        </div>
-    </div>
-</div>
-
-
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-
-    document.addEventListener('DOMContentLoaded', function() {
-        const deleteButtons = document.querySelectorAll('.delete-btn');
-        const deleteConfirmModalElement = document.getElementById('deleteConfirmModal');
-
-        const deleteConfirmModal = new bootstrap.Modal(deleteConfirmModalElement);
-        const confirmDeleteButton = document.getElementById('confirmDeleteButton');
-        const usernameDisplay = document.getElementById('usernameToDelete');
-
-        deleteButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                const userId = this.getAttribute('data-id');
-                const username = this.getAttribute('data-username');
-                
-                
-                usernameDisplay.textContent = username;
-                confirmDeleteButton.href = '?delete=' + userId;
-
-                
-                deleteConfirmModal.show();
-            });
-        });
-    });
-</script>
+<?php include __DIR__ . '/../inc/scripts.php'; ?>
 </body>
 </html>

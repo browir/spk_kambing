@@ -1,113 +1,55 @@
 <?php
-
 require_once __DIR__ . '/../inc/auth.php';
 require_role('admin');
-require_once __DIR__ . '/../inc/config.php';
-
-$error = '';
-$success = '';
-$warning = ''; 
-
+require_once __DIR__ . '/../inc/functions.php';
 
 $id = (int)($_GET['id'] ?? $_POST['update_id'] ?? 0);
 
-if ($id <= 0) {
-    header("Location: kriteria.php?error=" . urlencode("ID Kriteria tidak valid."));
-    exit;
+$stmt = $pdo->prepare("SELECT kriteria_id, nama, ROUND(bobot, 4) AS bobot, tipe FROM kriteria WHERE kriteria_id = ?");
+$stmt->execute([$id]);
+$kriteria = $stmt->fetch(PDO::FETCH_ASSOC);
+if (!$kriteria) {
+    set_flash('danger', 'Data kriteria tidak ditemukan.');
+    redirect('kriteria.php');
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_kriteria'])) {
-    $nama = trim($_POST['nama'] ?? '');
-    $bobot_raw = $_POST['bobot'] ?? '';
-    $tipe = trim($_POST['tipe'] ?? 'benefit');
-    $tolerance = 0.0001;
+$error = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $nama      = trim($_POST['nama'] ?? '');
+    $bobot_raw = str_replace(',', '.', trim($_POST['bobot'] ?? ''));
+    $tipe      = ($_POST['tipe'] ?? '') === 'cost' ? 'cost' : 'benefit';
 
-    // Validasi dasar
     if ($nama === '') {
         $error = 'Nama kriteria wajib diisi.';
+    } elseif (!is_numeric($bobot_raw)) {
+        $error = 'Bobot tidak valid. Masukkan angka (mis. 0.25).';
+    } elseif ((float)$bobot_raw <= 0 || (float)$bobot_raw > 1) {
+        $error = 'Bobot harus di antara 0.01 – 1.00.';
     } else {
-        
-        $bobot_raw = str_replace(',', '.', trim($bobot_raw));
-        if ($bobot_raw === '' || !is_numeric($bobot_raw)) {
-            $error = 'Bobot tidak valid. Masukkan angka (mis. 0.19).';
+        $bobot = (float)$bobot_raw;
+        $pdo->prepare("UPDATE kriteria SET nama = ?, bobot = ?, tipe = ? WHERE kriteria_id = ?")
+            ->execute([$nama, $bobot, $tipe, $id]);
+
+        $total = (float)$pdo->query("SELECT SUM(ROUND(bobot, 4)) FROM kriteria")->fetchColumn();
+        if (abs($total - 1) > 0.0001) {
+            set_flash('warning', 'Kriteria diperbarui, tetapi total bobot sekarang ' . number_format($total, 2)
+                . '. Total bobot wajib = 1 sebelum perhitungan SAW.');
         } else {
-            $bobot = (float)$bobot_raw;
-            if ($bobot <= 0) {
-                $error = 'Bobot harus lebih besar dari 0.';
-            } elseif ($bobot > 1.0) {
-                $error = 'Bobot kriteria tunggal tidak boleh lebih dari 1.';
-            } else {
-                $tipe = strtolower($tipe) === 'cost' ? 'cost' : 'benefit';
-
-                try {
-                    
-                    $stmt = $pdo->query("SELECT id, bobot FROM kriteria");
-                    $all = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-                    $total_bobot = 0.0;
-                    foreach ($all as $k) {
-                        
-                        if ((int)$k['id'] === $id) {
-                            $total_bobot += $bobot;
-                        } else {
-                            $total_bobot += (float)$k['bobot'];
-                        }
-                    }
-
-                    
-                    $upd = $pdo->prepare("UPDATE kriteria SET nama = ?, bobot = ?, tipe = ? WHERE id = ?");
-                    $upd->execute([$nama, $bobot, $tipe, $id]);
-                    
-                    
-                    if (abs($total_bobot - 1.0) > $tolerance) {
-                        
-                        $warning = "⚠️ Perubahan Berhasil! Namun, total bobot saat ini = " . number_format($total_bobot, 2) . " (seharusnya 1.00).";
-                    } else {
-                        
-                        $success = "Kriteria berhasil diupdate. Total bobot = 1.00.";
-                    }
-                    
-                    
-                    $kriteria = ['id' => $id, 'nama' => $nama, 'bobot' => $bobot, 'tipe' => $tipe];
-
-                } catch (PDOException $e) {
-                    $error = 'Terjadi kesalahan saat update database.';
-                }
-            }
+            set_flash('success', 'Kriteria berhasil diperbarui. Total bobot = 1.00.');
         }
+        redirect('kriteria.php');
     }
+    $kriteria['nama']  = $nama;
+    $kriteria['bobot'] = $bobot_raw;
+    $kriteria['tipe']  = $tipe;
 }
 
-// ========== AMBIL DATA KRITERIA UNTUK TAMPILAN FORM ==========
-// Ambil data untuk diisi di form.
-if (!isset($kriteria) || (isset($_GET['id'])) || ($error && !isset($_POST['update_kriteria'])) ) { 
-    $stmt = $pdo->prepare("SELECT id, nama, bobot, tipe FROM kriteria WHERE id = ?");
-    $stmt->execute([$id]);
-    $kriteria = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    if (!$kriteria) {
-        header("Location: kriteria.php?error=" . urlencode("Data kriteria tidak ditemukan."));
-        exit;
-    }
-}
-
-// Jika terjadi error validasi, gunakan data dari POST untuk mengisi ulang form
-if ($error && isset($_POST['update_kriteria'])) { 
-    $kriteria['nama'] = $nama ?? $kriteria['nama'];
-    $kriteria['bobot'] = $bobot_raw ?? $kriteria['bobot'];
-    $kriteria['tipe'] = $tipe ?? $kriteria['tipe'];
-}
-
+$title = 'Ubah Kriteria';
 ?>
 <!doctype html>
 <html lang="id">
 <head>
-<?php include __DIR__.'/../inc/header.php'; ?>
-<style>
-.content { margin-left: 260px; padding: 20px; transition: margin-left 0.3s ease; position: relative; }
-.sidebar.collapsed ~ .content { margin-left: 70px; }
-.card { border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-</style>
+<?php include __DIR__ . '/../inc/header.php'; ?>
 </head>
 <body>
 
@@ -119,38 +61,27 @@ if ($error && isset($_POST['update_kriteria'])) {
             <h3 class="mb-4"><i class="fas fa-edit"></i> Ubah Kriteria</h3>
 
             <?php if ($error): ?>
-                <div class="alert alert-danger"><?= nl2br(htmlspecialchars($error)) ?></div>
-            <?php elseif ($warning): ?>
-                <div class="alert alert-warning"><?= nl2br(htmlspecialchars($warning)) ?></div>
-                <a href="kriteria.php" class="btn btn-sm btn-primary mb-3">
-                    <i class="fas fa-arrow-left"></i> Kembali ke Kriteria
-                </a>
-            <?php elseif ($success): ?>
-                <div class="alert alert-success"><?= htmlspecialchars($success) ?></div>
-                <a href="kriteria.php" class="btn btn-sm btn-primary mb-3">
-                    <i class="fas fa-arrow-left"></i> Kembali ke Kriteria
-                </a>
+                <div class="alert alert-danger"><?= e($error) ?></div>
             <?php endif; ?>
 
             <form method="post">
-                <input type="hidden" name="update_kriteria" value="1">
-                <input type="hidden" name="update_id" value="<?= htmlspecialchars($kriteria['id']) ?>">
-                
+                <input type="hidden" name="update_id" value="<?= (int)$kriteria['kriteria_id'] ?>">
+
                 <div class="mb-3">
                     <label for="nama" class="form-label">Nama Kriteria</label>
-                    <input type="text" name="nama" id="nama" class="form-control" value="<?= htmlspecialchars($kriteria['nama']) ?>" required>
+                    <input type="text" name="nama" id="nama" class="form-control" maxlength="100"
+                           value="<?= e($kriteria['nama']) ?>" required>
                 </div>
-                
+
                 <div class="mb-3">
                     <label for="bobot" class="form-label">Bobot (0 - 1)</label>
-                    <input type="text" name="bobot" id="bobot" class="form-control" 
-                           value="<?= number_format((float)$kriteria['bobot'], 2, '.', '') ?>" 
-                           placeholder="0.00 - 1.00" step="0.01" required>
+                    <input type="number" name="bobot" id="bobot" class="form-control" step="0.01" min="0.01" max="1"
+                           value="<?= e(is_numeric($kriteria['bobot']) ? number_format((float)$kriteria['bobot'], 2, '.', '') : $kriteria['bobot']) ?>" required>
                 </div>
-                
+
                 <div class="mb-3">
                     <label for="tipe" class="form-label">Tipe</label>
-                    <select name="tipe" id="tipe" class="form-control" required>
+                    <select name="tipe" id="tipe" class="form-select" required>
                         <option value="benefit" <?= $kriteria['tipe'] === 'benefit' ? 'selected' : '' ?>>Benefit</option>
                         <option value="cost" <?= $kriteria['tipe'] === 'cost' ? 'selected' : '' ?>>Cost</option>
                     </select>
@@ -165,11 +96,11 @@ if ($error && isset($_POST['update_kriteria'])) {
                     </a>
                 </div>
             </form>
-
         </div>
     </div>
     <?php include __DIR__ . '/../inc/footer.php'; ?>
 </div>
 
+<?php include __DIR__ . '/../inc/scripts.php'; ?>
 </body>
 </html>

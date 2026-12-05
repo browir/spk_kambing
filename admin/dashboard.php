@@ -1,123 +1,44 @@
 <?php
 require_once __DIR__ . '/../inc/auth.php';
 require_role('admin');
-require_once __DIR__ . '/../inc/config.php';
+require_once __DIR__ . '/../inc/functions.php';
 
+$jml_induk    = (int)$pdo->query("SELECT COUNT(*) FROM alternatif")->fetchColumn();
+$jml_kriteria = (int)$pdo->query("SELECT COUNT(*) FROM kriteria")->fetchColumn();
+$jml_user     = (int)$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
 
-$user_id = $_SESSION['user']['id'];
-
-
-$stmt = $pdo->prepare("SELECT COUNT(*) FROM kambing WHERE user_id = ?");
-$stmt->execute([$user_id]);
-$jml_kambing = $stmt->fetchColumn();
-
-$jml_kriteria = $pdo->query("SELECT COUNT(*) FROM kriteria")->fetchColumn();
-$total_bobot  = $pdo->query("SELECT SUM(bobot) FROM kriteria")->fetchColumn() ?: 0;
-$jml_user     = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
-
-
-$kriteria = $pdo->query("
-    SELECT id, nama, bobot
-    FROM kriteria
-    ORDER BY id ASC
-")->fetchAll(PDO::FETCH_ASSOC);
-
+$kriteria    = ambil_kriteria($pdo);
+$kode        = kode_kriteria($kriteria);
+$subMap      = ambil_sub_kriteria($pdo);
+$total_bobot = array_sum(array_column($kriteria, 'bobot'));
 
 $chart_labels = [];
 $chart_values = [];
 foreach ($kriteria as $kr) {
-    $chart_labels[] = $kr['nama'];
-    $chart_values[] = (float)$kr['bobot'];
+    $chart_labels[] = $kode[$kr['kriteria_id']] . ' ' . $kr['nama'];
+    $chart_values[] = $kr['bobot'];
 }
 
-
-$stmtLatest = $pdo->prepare("
-    SELECT *
-    FROM kambing
-    WHERE user_id = ?
-    ORDER BY created_at DESC
+$latest = $pdo->query("
+    SELECT a.alternatif_id, a.nama, u.username AS pemilik
+    FROM alternatif a
+    LEFT JOIN users u ON u.user_id = a.user_id
+    ORDER BY a.alternatif_id DESC
     LIMIT 5
-");
-$stmtLatest->execute([$user_id]);
-$latest = $stmtLatest->fetchAll(PDO::FETCH_ASSOC);
-
-
-$sub_rows_all = $pdo->query("
-    SELECT id, kriteria_id, nama
-    FROM sub_kriteria
 ")->fetchAll(PDO::FETCH_ASSOC);
+$penMap = ambil_penilaian($pdo, array_column($latest, 'alternatif_id'));
 
-$subMap = [];
-foreach ($sub_rows_all as $sr) {
-    $subMap[$sr['kriteria_id']][(int)$sr['id']] = $sr['nama'];
-}
-
-
-$penMap = [];
-$kambingIds = array_column($latest, 'id');
-
-if (!empty($kambingIds)) {
-    $placeholders = implode(',', array_fill(0, count($kambingIds), '?'));
-    $stmtPenAll = $pdo->prepare("
-        SELECT kambing_id, kriteria_id, sub_kriteria_id
-        FROM penilaian
-        WHERE kambing_id IN ($placeholders)
-    ");
-    $stmtPenAll->execute($kambingIds);
-
-    foreach ($stmtPenAll->fetchAll(PDO::FETCH_ASSOC) as $pr) {
-        $penMap[$pr['kambing_id']][$pr['kriteria_id']] =
-            (int)$pr['sub_kriteria_id'];
-    }
-}
-
-
-function display_penilaian($kambing_id, $kriteria_id, $penMap, $subMap, $kriteria_name = '')
-{
-    if (!isset($penMap[$kambing_id][$kriteria_id])) {
-        return '-';
-    }
-
-    $subId = $penMap[$kambing_id][$kriteria_id];
-    return htmlspecialchars($subMap[$kriteria_id][$subId] ?? '-');
-}
-
-function safe_display($row, $key, $default = '-') {
-    if (is_array($row) && array_key_exists($key, $row) && $row[$key] !== null && $row[$key] !== '') {
-        return $row[$key];
-    }
-    return $default;
-}
+$title = 'Halaman Utama Admin';
 ?>
 <!doctype html>
 <html lang="id">
 <head>
-    <?php include __DIR__.'/../inc/header.php'; ?>
-    <meta charset="utf-8">
-    <title>Dasbor Kambing</title>
+    <?php include __DIR__ . '/../inc/header.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-    .content {
-        margin-left: 260px;
-        padding: 20px;
-        transition: margin-left 0.3s ease;
-    }
-    .sidebar.collapsed ~ .content {
-        margin-left: 70px;
-    }
-    .card {
-        border-radius: 12px;
-        overflow: hidden;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-    }
+    .card { overflow: hidden; }
     .card-icon { font-size: 2.2rem; }
-    .table thead th { text-align: center; vertical-align: middle; }
-    .table tbody td { vertical-align: middle; }
-    .chart-container {
-        position: relative;
-        height: 300px;
-        width: 100%;
-    }
+    .chart-container { position: relative; height: 300px; width: 100%; }
     </style>
 </head>
 <body>
@@ -126,45 +47,46 @@ function safe_display($row, $key, $default = '-') {
 
 <div class="content">
     <div class="container-fluid">
-        <h3 class="mb-3"><i class="fas fa-database"></i> Sistem Pendukung Keputusan Pemilihan Kambing Berkualitas Menggunakan Metode SMART </h3> 
+        <h3 class="mb-3"><i class="fas fa-fish"></i> Aplikasi Penentuan Induk Ikan Gabus dengan Metode Simple Additive Weighting (SAW)</h3>
 
         <div class="mb-4">
-            <p class="text-muted mb-0">Selamat datang, <strong><?= htmlspecialchars($_SESSION['user']['username']) ?></strong></p>
+            <p class="text-muted mb-0">Selamat datang, <strong><?= e($_SESSION['user']['username']) ?></strong></p>
         </div>
 
         <div class="card p-4 mb-4 shadow-sm border-0 bg-light">
-            <p class="mb-0 leading-relaxed" style="font-size: 1.15rem; line-height: 1.8; color: #000; font-weight: 400;">
-                Kambing merupakan salah satu hewan ternak yang memiliki nilai ekonomi tinggi, baik sebagai penghasil daging, susu, maupun kulit. 
-                Pemilihan kambing yang berkualitas merupakan langkah krusial bagi peternak untuk memastikan produktivitas dan keuntungan yang optimal. 
-                Sistem ini dirancang untuk membantu dalam proses pengambilan keputusan pemilihan kambing berkualitas berdasarkan kriteria-kriteria yang telah ditentukan menggunakan metode SMART (Simple Multi-Attribute Rating Technique).
+            <p class="mb-0" style="font-size: 1.1rem; line-height: 1.8; color: #000;">
+                Ikan gabus (<em>Channa striata</em>) merupakan ikan air tawar bernilai ekonomi tinggi yang banyak dibudidayakan di Kalimantan Selatan.
+                Keberhasilan pembenihan sangat ditentukan oleh kualitas induk yang dipilih.
+                Aplikasi ini membantu Balai Perikanan Budidaya Air Tawar (BPBAT) Mandiangin menentukan induk ikan gabus terbaik
+                berdasarkan kriteria berat, panjang, umur, tingkat kematangan gonad (TKG), dan kondisi kesehatan
+                menggunakan metode Simple Additive Weighting (SAW).
             </p>
         </div>
 
         <div class="card p-4 mb-4">
-
-            <div class="row g-3 mt-3">
-                <div class="col-md-3">
+            <div class="row g-3">
+                <div class="col-md-3 col-6">
                     <div class="card shadow-sm border-0 text-center p-3">
-                        <div class="card-icon text-primary mb-2">🐐</div>
-                        <h6 class="card-title">Jumlah Kambing</h6>
-                        <p class="display-6 text-primary mb-0"><?= $jml_kambing ?></p>
+                        <div class="card-icon text-primary mb-2">🐟</div>
+                        <h6 class="card-title">Jumlah Induk Ikan</h6>
+                        <p class="display-6 text-primary mb-0"><?= $jml_induk ?></p>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-3 col-6">
                     <div class="card shadow-sm border-0 text-center p-3">
                         <div class="card-icon text-success mb-2">⚙️</div>
                         <h6 class="card-title">Jumlah Kriteria</h6>
                         <p class="display-6 text-success mb-0"><?= $jml_kriteria ?></p>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-3 col-6">
                     <div class="card shadow-sm border-0 text-center p-3">
                         <div class="card-icon text-warning mb-2">📏</div>
                         <h6 class="card-title">Total Bobot Kriteria</h6>
-                        <p class="display-6 text-warning mb-0"><?= number_format((float)$total_bobot, 2) ?> / 1.00</p>
+                        <p class="display-6 mb-0 <?= abs($total_bobot - 1) < 0.0001 ? 'text-warning' : 'text-danger' ?>"><?= number_format($total_bobot, 2) ?> / 1.00</p>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-3 col-6">
                     <div class="card shadow-sm border-0 text-center p-3">
                         <div class="card-icon text-danger mb-2">🧑‍💻</div>
                         <h6 class="card-title">Jumlah Pengguna</h6>
@@ -188,36 +110,35 @@ function safe_display($row, $key, $default = '-') {
 
             <div class="col-12 mb-4">
                 <div class="card p-3">
-                    <div class="card-header bg-secondary text-white">🆕 5 Kambing Terbaru</div>
+                    <div class="card-header bg-secondary text-white">🆕 5 Induk Ikan Terbaru</div>
                     <div class="card-body">
                         <div class="table-responsive">
                             <table class="table table-bordered table-hover align-middle text-center mb-0">
                                 <thead class="table-dark">
                                     <tr>
                                         <th>No</th>
-                                        <th>Nama</th>
+                                        <th>Kode Induk</th>
+                                        <th>Pembudidaya</th>
                                         <?php foreach ($kriteria as $kr): ?>
-                                            <th><?= htmlspecialchars($kr['nama']) ?></th>
+                                            <th><?= e($kr['nama']) ?></th>
                                         <?php endforeach; ?>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php if (count($latest) > 0): ?>
-                                        <?php foreach($latest as $i => $k): ?>
-                                        <tr>
-                                            <td><?= $i+1 ?></td>
-                                            <td><?= htmlspecialchars(safe_display($k, 'nama', '-')) ?></td>
-                                            <?php foreach ($kriteria as $kr): ?>
-                                                <td><?= display_penilaian($k['id'], $kr['id'], $penMap, $subMap) ?></td>
-                                            <?php endforeach; ?>
-                                        </tr>
+                                    <?php foreach ($latest as $i => $a): ?>
+                                    <tr>
+                                        <td><?= $i + 1 ?></td>
+                                        <td><?= e($a['nama']) ?></td>
+                                        <td><?= e($a['pemilik'] ?? '-') ?></td>
+                                        <?php foreach ($kriteria as $kr): ?>
+                                            <td><?= e(label_nilai($kr, $penMap[$a['alternatif_id']][$kr['kriteria_id']] ?? null, $subMap)) ?></td>
                                         <?php endforeach; ?>
-                                    <?php else: ?>
-                                        <tr>
-                                            <td colspan="<?= 2 + count($kriteria) ?>" class="text-muted">
-                                                Belum ada data kambing.
-                                            </td>
-                                        </tr>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                    <?php if (!$latest): ?>
+                                    <tr>
+                                        <td colspan="<?= 3 + count($kriteria) ?>" class="text-muted">Belum ada data induk ikan.</td>
+                                    </tr>
                                     <?php endif; ?>
                                 </tbody>
                             </table>
@@ -231,31 +152,23 @@ function safe_display($row, $key, $default = '-') {
     <?php include __DIR__ . '/../inc/footer.php'; ?>
 </div>
 
-
+<?php include __DIR__ . '/../inc/scripts.php'; ?>
 <script>
 const ctx = document.getElementById('chartKriteria');
-if (window.myDashboardChart) window.myDashboardChart.destroy();
-
 const chartColors = [
-    'rgba(59,130,246,0.8)',
-    'rgba(16,185,129,0.8)',
-    'rgba(245,158,11,0.8)',
-    'rgba(239,68,68,0.8)',
-    'rgba(139,92,246,0.8)',
-    'rgba(249,115,22,0.8)',
+    'rgba(59,130,246,0.8)', 'rgba(16,185,129,0.8)', 'rgba(245,158,11,0.8)',
+    'rgba(239,68,68,0.8)',  'rgba(139,92,246,0.8)', 'rgba(249,115,22,0.8)',
     'rgba(20,184,166,0.8)'
 ];
-const chartBorderColors = chartColors.map(c => c.replace('0.8','1'));
-
-window.myDashboardChart = new Chart(ctx, {
+new Chart(ctx, {
     type: 'bar',
     data: {
-        labels: <?= json_encode($chart_labels) ?>,
+        labels: <?= json_encode($chart_labels, JSON_UNESCAPED_UNICODE) ?>,
         datasets: [{
             label: 'Bobot Kriteria',
             data: <?= json_encode($chart_values) ?>,
             backgroundColor: chartColors,
-            borderColor: chartBorderColors,
+            borderColor: chartColors.map(c => c.replace('0.8', '1')),
             borderWidth: 1,
             borderRadius: 5
         }]
@@ -263,14 +176,10 @@ window.myDashboardChart = new Chart(ctx, {
     options: {
         responsive: true,
         maintainAspectRatio: false,
-        scales: {
-            y: { beginAtZero: true, max: 1.0 },
-            x: { grid: { display: false } }
-        },
+        scales: { y: { beginAtZero: true, max: 1.0 }, x: { grid: { display: false } } },
         plugins: { legend: { display: false } }
     }
 });
 </script>
-
 </body>
 </html>

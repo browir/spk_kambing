@@ -3,12 +3,14 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-
-$current = basename($_SERVER['PHP_SELF']);
-
-
+$current  = basename($_SERVER['PHP_SELF']);
 $role     = $_SESSION['user']['role'] ?? 'user';
-$username = $_SESSION['user']['username'] ?? 'Guest';
+$username = $_SESSION['user']['username'] ?? 'Tamu';
+
+/** Menu aktif juga untuk halaman turunannya (mis. induk_add.php → induk.php). */
+$aktif = function (array $files) use ($current) {
+    return in_array($current, $files, true) ? 'active' : '';
+};
 ?>
 <div class="sidebar no-print">
     <div class="toggle-btn">
@@ -18,83 +20,71 @@ $username = $_SESSION['user']['username'] ?? 'Guest';
     <div class="profile text-center py-1">
         <i class="fas fa-user-circle fa-2x"></i>
         <h5 class="mt-2"><?= htmlspecialchars($username) ?></h5>
-        <small class="text-muted"><?= htmlspecialchars($role) ?></small>
+        <small class="text-muted"><?= $role === 'admin' ? 'Admin' : 'Pembudidaya' ?></small>
     </div>
+
+    <a href="dashboard.php" class="<?= $aktif(['dashboard.php']) ?>">
+        <i class="fas fa-home"></i>
+        <span>Halaman Utama</span>
+    </a>
 
     <?php if ($role === 'admin'): ?>
 
-        <a href="dashboard.php" class="<?= $current === 'dashboard.php' ? 'active' : '' ?>">
-            <i class="fas fa-home"></i>
-            <span>Halaman Utama</span>
-        </a>
-
-        
-        <a href="kriteria.php" class="<?= $current === 'kriteria.php' ? 'active' : '' ?>">
+        <a href="kriteria.php" class="<?= $aktif(['kriteria.php', 'kriteria_edit.php', 'sub_kriteria.php', 'sub_kriteria_edit.php']) ?>">
             <i class="fas fa-list"></i>
             <span>Kriteria</span>
         </a>
-        
-        <a href="kambing.php" class="<?= $current === 'kambing.php' ? 'active' : '' ?>">
-            <i class="fas fa-table"></i>
-            <span>Data Kambing</span>
+
+        <a href="induk.php" class="<?= $aktif(['induk.php', 'induk_add.php', 'induk_edit.php']) ?>">
+            <i class="fas fa-fish"></i>
+            <span>Data Induk Ikan</span>
         </a>
-        
-        <a href="perhitungan_smart.php" class="<?= $current === 'perhitungan_smart.php' ? 'active' : '' ?>">
+
+        <a href="perhitungan.php" class="<?= $aktif(['perhitungan.php']) ?>">
             <i class="fas fa-calculator"></i>
-            <span>Perhitungan SMART</span>
+            <span>Perhitungan SAW</span>
         </a>
-        
-        <a href="filter_kambing.php" class="<?= $current === 'filter_kambing.php' ? 'active' : '' ?>">
-            <i class="fas fa-filter"></i>
-            <span>Filter Kambing</span>
-        </a>
-        
-        <a href="laporan.php" class="<?= $current === 'laporan.php' ? 'active' : '' ?>">
+
+        <a href="laporan.php" class="<?= $aktif(['laporan.php']) ?>">
             <i class="fas fa-file-alt"></i>
             <span>Laporan</span>
         </a>
-        
-       
-        <a href="pengujian.php" class="<?= $current === 'pengujian.php' ? 'active' : '' ?>">
-            <i class="fas fa-chart-line"></i>
-            <span>Pengujian Spearman</span>
+
+        <a href="riwayat_laporan.php" class="<?= $aktif(['riwayat_laporan.php']) ?>">
+            <i class="fas fa-history"></i>
+            <span>Riwayat Laporan</span>
         </a>
-        
-        <a href="pengguna.php" class="<?= $current === 'pengguna.php' ? 'active' : '' ?>">
+
+        <a href="pengguna.php" class="<?= $aktif(['pengguna.php']) ?>">
             <i class="fas fa-user"></i>
             <span>Pengguna</span>
         </a>
-        
-        <?php elseif ($role === 'user'): ?>
-            <a href="dashboard.php" class="<?= $current === 'dashboard.php' ? 'active' : '' ?>">
-                <i class="fas fa-home"></i>
-                <span>Halaman Utama</span>
-            </a>
 
-            <a href="kambing.php" class="<?= $current === 'kambing.php' ? 'active' : '' ?>">
-                <i class="fas fa-table"></i>
-                <span>Data Kambing</span>
-            </a>
+    <?php else: ?>
 
-            <a href="filter_kambing.php" class="<?= $current === 'filter_kambing.php' ? 'active' : '' ?>">
-                <i class="fas fa-filter"></i>
-                <span>Filter Kambing</span>
-            </a>
+        <a href="induk.php" class="<?= $aktif(['induk.php', 'induk_nilai.php']) ?>">
+            <i class="fas fa-fish"></i>
+            <span>Penilaian Induk Ikan</span>
+        </a>
 
-            <a href="laporan.php" class="<?= $current === 'laporan.php' ? 'active' : '' ?>">
-                <i class="fas fa-file-alt"></i>
-                <span>Laporan</span>
-            </a>            
-            
+        <a href="laporan.php" class="<?= $aktif(['laporan.php']) ?>">
+            <i class="fas fa-file-alt"></i>
+            <span>Laporan</span>
+        </a>
+
+        <a href="riwayat_laporan.php" class="<?= $aktif(['riwayat_laporan.php']) ?>">
+            <i class="fas fa-history"></i>
+            <span>Riwayat Laporan</span>
+        </a>
+
     <?php endif; ?>
-    
-    
-    <a href="ubah_password.php" class="<?= $current === 'ubah_password.php' ? 'active' : '' ?>">
+
+    <a href="ubah_password.php" class="<?= $aktif(['ubah_password.php']) ?>">
         <i class="fas fa-lock"></i>
         <span>Ubah Kata Sandi</span>
     </a>
 
-    <a href="/kambing-app/logout.php">
+    <a href="../logout.php" onclick="return confirm('Keluar dari aplikasi?');">
         <i class="fas fa-sign-out-alt"></i>
         <span>Keluar</span>
     </a>
