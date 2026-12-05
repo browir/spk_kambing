@@ -144,23 +144,24 @@ INSERT INTO sub_kriteria (kriteria_id, nama, nilai) VALUES
 (5, 'Kurang Sehat',    2),
 (5, 'Sehat',           3);
 
--- Alternatif: 15 induk betina, milik akun pembudidaya
+-- Alternatif: 15 induk betina, milik akun pembudidaya.
+-- Kode (A1..A15) diambil dari angka di akhir nama.
 INSERT INTO alternatif (alternatif_id, nama, user_id, jumlah_telur) VALUES
-(1,  'A1',  2, 7250),
-(2,  'A2',  2, 4450),
-(3,  'A3',  2, 5575),
-(4,  'A4',  2, 5625),
-(5,  'A5',  2, 4959),
-(6,  'A6',  2, 6796),
-(7,  'A7',  2, 6785),
-(8,  'A8',  2, 4245),
-(9,  'A9',  2, 4125),
-(10, 'A10', 2, 4050),
-(11, 'A11', 2, 4120),
-(12, 'A12', 2, 5998),
-(13, 'A13', 2, 4225),
-(14, 'A14', 2, 5760),
-(15, 'A15', 2, 5332);
+(1, 'Induk Ikan Gabus Betina 1',  2, 7250),
+(2, 'Induk Ikan Gabus Betina 2',  2, 4450),
+(3, 'Induk Ikan Gabus Betina 3',  2, 5575),
+(4, 'Induk Ikan Gabus Betina 4',  2, 5625),
+(5, 'Induk Ikan Gabus Betina 5',  2, 4959),
+(6, 'Induk Ikan Gabus Betina 6',  2, 6796),
+(7, 'Induk Ikan Gabus Betina 7',  2, 6785),
+(8, 'Induk Ikan Gabus Betina 8',  2, 4245),
+(9, 'Induk Ikan Gabus Betina 9',  2, 4125),
+(10, 'Induk Ikan Gabus Betina 10', 2, 4050),
+(11, 'Induk Ikan Gabus Betina 11', 2, 4120),
+(12, 'Induk Ikan Gabus Betina 12', 2, 5998),
+(13, 'Induk Ikan Gabus Betina 13', 2, 4225),
+(14, 'Induk Ikan Gabus Betina 14', 2, 5760),
+(15, 'Induk Ikan Gabus Betina 15', 2, 5332);
 
 -- Penilaian: C1 berat (g), C2 panjang (cm), C3 umur (≥ 1,5 th = 2),
 -- C4 TKG (I = 1, II = 2), C5 kondisi (Sehat = 3)

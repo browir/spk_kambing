@@ -121,7 +121,7 @@ $title = 'Perhitungan SAW';
                     <tbody>
                         <?php foreach ($alt as $a): ?>
                         <tr>
-                            <td class="fw-bold"><?= e($a['nama']) ?></td>
+                            <td class="fw-bold" title="<?= e($a['nama']) ?>"><?= e($a['kode']) ?></td>
                             <?php foreach ($kriteria as $k): ?>
                                 <td><?= format_angka($saw['X'][$a['alternatif_id']][$k['kriteria_id']], 4) ?></td>
                             <?php endforeach; ?>
@@ -160,7 +160,7 @@ $title = 'Perhitungan SAW';
                     <tbody>
                         <?php foreach ($alt as $a): ?>
                         <tr>
-                            <td class="fw-bold"><?= e($a['nama']) ?></td>
+                            <td class="fw-bold" title="<?= e($a['nama']) ?>"><?= e($a['kode']) ?></td>
                             <?php foreach ($kriteria as $k): ?>
                                 <td><?= number_format($saw['R'][$a['alternatif_id']][$k['kriteria_id']], 3, '.', '') ?></td>
                             <?php endforeach; ?>
@@ -188,7 +188,7 @@ $title = 'Perhitungan SAW';
                     <tbody>
                         <?php foreach ($alt as $a): $aid = $a['alternatif_id']; ?>
                         <tr>
-                            <td class="fw-bold"><?= e($a['nama']) ?></td>
+                            <td class="fw-bold" title="<?= e($a['nama']) ?>"><?= e($a['kode']) ?></td>
                             <?php foreach ($kriteria as $k): ?>
                                 <td><?= number_format($saw['terbobot'][$aid][$k['kriteria_id']], 4, '.', '') ?></td>
                             <?php endforeach; ?>
@@ -214,13 +214,14 @@ $title = 'Perhitungan SAW';
             <div class="card-body table-responsive">
                 <table class="table table-bordered table-hover">
                     <thead class="table-dark">
-                        <tr><th>Peringkat</th><th>Alternatif</th><th>Pembudidaya</th><th>Nilai V<sub>i</sub></th></tr>
+                        <tr><th>Peringkat</th><th>Kode</th><th>Alternatif</th><th>Pembudidaya</th><th>Nilai V<sub>i</sub></th></tr>
                     </thead>
                     <tbody>
                         <?php foreach ($saw['hasil'] as $h): ?>
                         <tr class="<?= $h['peringkat'] == 1 ? 'table-success fw-bold' : '' ?>">
                             <td><?= $h['peringkat'] ?></td>
-                            <td><?= e($h['nama']) ?></td>
+                            <td><?= e($h['kode']) ?></td>
+                            <td class="text-start"><?= e($h['nama']) ?></td>
                             <td><?= e($h['pemilik'] ?? '-') ?></td>
                             <td><?= number_format($h['nilai'], 4, '.', '') ?></td>
                         </tr>

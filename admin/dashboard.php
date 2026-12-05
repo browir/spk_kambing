@@ -117,8 +117,8 @@ $title = 'Halaman Utama Admin';
                                 <thead class="table-dark">
                                     <tr>
                                         <th>No</th>
-                                        <th>Kode Induk</th>
-                                        <th>Pembudidaya</th>
+                                        <th>Kode</th>
+                                        <th>Alternatif</th>
                                         <?php foreach ($kriteria as $kr): ?>
                                             <th><?= e($kr['nama']) ?></th>
                                         <?php endforeach; ?>
@@ -128,8 +128,8 @@ $title = 'Halaman Utama Admin';
                                     <?php foreach ($latest as $i => $a): ?>
                                     <tr>
                                         <td><?= $i + 1 ?></td>
-                                        <td><?= e($a['nama']) ?></td>
-                                        <td><?= e($a['pemilik'] ?? '-') ?></td>
+                                        <td class="fw-bold"><?= e(kode_alternatif($a['nama'], $a['alternatif_id'])) ?></td>
+                                        <td class="text-start"><?= e($a['nama']) ?></td>
                                         <?php foreach ($kriteria as $kr): ?>
                                             <td><?= e(label_nilai($kr, $penMap[$a['alternatif_id']][$kr['kriteria_id']] ?? null, $subMap)) ?></td>
                                         <?php endforeach; ?>

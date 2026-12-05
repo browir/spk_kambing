@@ -16,10 +16,12 @@ $pembudidaya  = $pdo->query("SELECT user_id, username FROM users WHERE role = 'u
                     ->fetchAll(PDO::FETCH_ASSOC);
 
 if ($mode_tambah) {
-    // Kode berikutnya: A{n} dengan n = angka terbesar yang sudah dipakai + 1
-    $maks = (int)$pdo->query("SELECT COALESCE(MAX(CAST(SUBSTRING(nama, 2) AS UNSIGNED)), 0)
-                              FROM alternatif WHERE nama REGEXP '^A[0-9]+$'")->fetchColumn();
-    $data = ['nama' => 'A' . ($maks + 1), 'user_id' => '', 'jumlah_telur' => ''];
+    // Nomor berikutnya: angka terbesar pada kode A{n} yang sudah dipakai + 1
+    $maks = 0;
+    foreach ($pdo->query("SELECT alternatif_id, nama FROM alternatif")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        if (preg_match('/^A(\d+)$/', kode_alternatif($r['nama'], $r['alternatif_id']), $m)) $maks = max($maks, (int)$m[1]);
+    }
+    $data = ['nama' => nama_alternatif_default($maks + 1), 'user_id' => '', 'jumlah_telur' => ''];
     $nilaiSekarang = [];
 } else {
     $st = $pdo->prepare("SELECT alternatif_id, nama, user_id, jumlah_telur FROM alternatif WHERE alternatif_id = ?");
@@ -39,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $telur_raw    = trim($_POST['jumlah_telur'] ?? '');
     $input_nilai  = $_POST['nilai'] ?? [];
 
-    if ($nama === '') $errors[] = 'Kode/nama induk wajib diisi.';
+    if ($nama === '') $errors[] = 'Nama alternatif wajib diisi.';
     if (!in_array($user_id, array_map('intval', array_column($pembudidaya, 'user_id')), true)) {
         $errors[] = 'Pilih pembudidaya pemilik induk.';
     }
@@ -48,7 +50,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $cek = $pdo->prepare("SELECT COUNT(*) FROM alternatif WHERE nama = ? AND alternatif_id != ?");
     $cek->execute([$nama, $id]);
-    if ($cek->fetchColumn() > 0) $errors[] = "Kode induk {$nama} sudah digunakan.";
+    if ($cek->fetchColumn() > 0) $errors[] = "Alternatif {$nama} sudah ada.";
+    // Kode (A{n}) diambil dari angka di akhir nama; tidak boleh sama dengan alternatif lain.
+    if ($nama !== '') {
+        $kode_baru = kode_alternatif($nama, $id ?: null);
+        $lain = $pdo->prepare("SELECT alternatif_id, nama FROM alternatif WHERE alternatif_id != ?");
+        $lain->execute([$id]);
+        foreach ($lain->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            if (kode_alternatif($r['nama'], $r['alternatif_id']) === $kode_baru) {
+                $errors[] = "Kode {$kode_baru} sudah dipakai oleh {$r['nama']}. Gunakan nomor lain di akhir nama.";
+                break;
+            }
+        }
+    }
 
     if (!$errors) {
         $pdo->beginTransaction();
@@ -140,8 +154,10 @@ $title = $mode_tambah ? 'Tambah Induk Ikan' : 'Ubah Induk Ikan';
 
     <form method="post" class="row g-3">
         <div class="col-md-4">
-            <label class="form-label fw-bold">Kode Induk</label>
-            <input type="text" name="nama" class="form-control" maxlength="100" required value="<?= e($data['nama']) ?>">
+            <label class="form-label fw-bold">Alternatif</label>
+            <input type="text" name="nama" class="form-control" maxlength="100" required value="<?= e($data['nama']) ?>"
+                   placeholder="Induk Ikan Gabus Betina 16">
+            <div class="form-text">Kode diambil dari angka di akhir nama, mis. "… Betina 16" → A16.</div>
         </div>
         <div class="col-md-4">
             <label class="form-label fw-bold">Pembudidaya</label>

@@ -45,6 +45,27 @@ function tanggal_indo($tanggal) {
 }
 
 /* =========================================================
+   ALTERNATIF
+========================================================= */
+
+/**
+ * Kode alternatif (A1, A2, ...) dari angka di akhir nama:
+ * "Induk Ikan Gabus Betina 1" -> "A1".
+ * Bila nama tidak diakhiri angka, dipakai alternatif_id.
+ */
+function kode_alternatif($nama, $alternatif_id = null) {
+    if (preg_match('/(\d+)\s*$/', (string)$nama, $m)) {
+        return 'A' . (int)$m[1];
+    }
+    return $alternatif_id !== null ? 'A' . (int)$alternatif_id : (string)$nama;
+}
+
+/** Nama default alternatif ke-n. */
+function nama_alternatif_default($n) {
+    return "Induk Ikan Gabus Betina {$n}";
+}
+
+/* =========================================================
    KRITERIA & SUB KRITERIA
 ========================================================= */
 

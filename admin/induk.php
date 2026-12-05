@@ -64,7 +64,7 @@ $title = 'Data Induk Ikan';
         <div class="card p-4">
             <form method="get" class="d-flex gap-2 mb-4 align-items-center bg-light p-3 rounded shadow-sm flex-wrap">
                 <div class="input-group input-group-sm" style="max-width:300px;">
-                    <input type="search" name="search" placeholder="Cari kode induk / pembudidaya..." class="form-control" value="<?= e($search) ?>">
+                    <input type="search" name="search" placeholder="Cari alternatif / pembudidaya..." class="form-control" value="<?= e($search) ?>">
                     <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
                 </div>
                 <a href="induk.php" class="btn btn-secondary btn-sm"><i class="fas fa-sync"></i> Reset</a>
@@ -76,8 +76,8 @@ $title = 'Data Induk Ikan';
                     <thead>
                         <tr>
                             <th>No</th>
-                            <th>Kode Induk</th>
-                            <th>Pembudidaya</th>
+                            <th>Kode</th>
+                            <th>Alternatif</th>
                             <?php foreach ($kriteria as $kr): ?>
                                 <th><?= e($kode[$kr['kriteria_id']]) ?><br><small><?= e($kr['nama']) ?></small></th>
                             <?php endforeach; ?>
@@ -90,8 +90,8 @@ $title = 'Data Induk Ikan';
                             $aid = (int)$a['alternatif_id']; ?>
                             <tr>
                                 <td><?= $i + 1 ?></td>
-                                <td class="fw-bold"><?= e($a['nama']) ?></td>
-                                <td><?= e($a['pemilik'] ?? '-') ?></td>
+                                <td class="fw-bold"><?= e(kode_alternatif($a['nama'], $a['alternatif_id'])) ?></td>
+                                <td class="text-start"><?= e($a['nama']) ?></td>
                                 <?php foreach ($kriteria as $kr):
                                     $v = $penMap[$aid][$kr['kriteria_id']] ?? null;
                                     $warn = $v !== null ? peringatan_ideal($kr, $v) : null; ?>

@@ -111,7 +111,7 @@ $title = 'Riwayat Laporan';
                                 <a class="small" data-bs-toggle="collapse" href="#detail<?= (int)$r['id_laporan'] ?>">Lihat semua peringkat</a>
                                 <div class="collapse mt-2" id="detail<?= (int)$r['id_laporan'] ?>">
                                     <table class="table table-sm table-bordered mb-0 bg-white">
-                                        <thead><tr><th>Peringkat</th><th>Kode Induk</th><th>V<sub>i</sub></th></tr></thead>
+                                        <thead><tr><th>Peringkat</th><th>Alternatif</th><th>V<sub>i</sub></th></tr></thead>
                                         <tbody>
                                         <?php foreach ($hasil as $h): ?>
                                             <tr>

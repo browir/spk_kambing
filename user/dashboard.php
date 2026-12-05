@@ -72,7 +72,8 @@ $title = 'Halaman Utama Pembudidaya';
                         <thead class="table-dark">
                             <tr>
                                 <th>No</th>
-                                <th>Kode Induk</th>
+                                <th>Kode</th>
+                                <th>Alternatif</th>
                                 <?php foreach ($kriteria as $kr): ?>
                                     <th><?= e($kr['nama']) ?></th>
                                 <?php endforeach; ?>
@@ -82,14 +83,15 @@ $title = 'Halaman Utama Pembudidaya';
                             <?php foreach ($induk as $i => $a): ?>
                             <tr>
                                 <td><?= $i + 1 ?></td>
-                                <td class="fw-bold"><?= e($a['nama']) ?></td>
+                                <td class="fw-bold"><?= e(kode_alternatif($a['nama'], $a['alternatif_id'])) ?></td>
+                                <td class="text-start"><?= e($a['nama']) ?></td>
                                 <?php foreach ($kriteria as $kr): $v = $penMap[$a['alternatif_id']][$kr['kriteria_id']] ?? null; ?>
                                     <td class="<?= $v === null ? 'text-danger' : '' ?>"><?= e(label_nilai($kr, $v, $subMap)) ?></td>
                                 <?php endforeach; ?>
                             </tr>
                             <?php endforeach; ?>
                             <?php if (!$induk): ?>
-                            <tr><td colspan="<?= 2 + count($kriteria) ?>" class="text-muted">Belum ada induk ikan yang didaftarkan admin atas nama Anda.</td></tr>
+                            <tr><td colspan="<?= 3 + count($kriteria) ?>" class="text-muted">Belum ada induk ikan yang didaftarkan admin atas nama Anda.</td></tr>
                             <?php endif; ?>
                         </tbody>
                     </table>

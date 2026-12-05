@@ -126,7 +126,8 @@ $title = 'Laporan Peringkat Induk Ikan Gabus';
             <thead>
                 <tr>
                     <th>No</th>
-                    <th>Kode Induk</th>
+                    <th>Kode</th>
+                    <th>Alternatif</th>
                     <?php if ($is_admin): ?><th>Pembudidaya</th><?php endif; ?>
                     <th>Nilai Preferensi (V<sub>i</sub>)</th>
                     <th>Peringkat<?= $is_admin ? '' : ' (dari ' . $total . ' induk)' ?></th>
@@ -136,7 +137,8 @@ $title = 'Laporan Peringkat Induk Ikan Gabus';
             <?php foreach ($baris as $i => $h): ?>
                 <tr class="<?= $h['peringkat'] === 1 ? 'best-row' : '' ?>">
                     <td><?= $i + 1 ?></td>
-                    <td><?= e($h['nama']) ?></td>
+                    <td><?= e($h['kode']) ?></td>
+                    <td style="text-align:left"><?= e($h['nama']) ?></td>
                     <?php if ($is_admin): ?><td><?= e($h['pemilik'] ?? '-') ?></td><?php endif; ?>
                     <td><?= number_format($h['nilai'], 4, '.', '') ?></td>
                     <td><?= $h['peringkat'] ?></td>
@@ -154,7 +156,7 @@ $title = 'Laporan Peringkat Induk Ikan Gabus';
                 <strong><?= e($best['nama']) ?></strong> dengan nilai preferensi <strong><?= number_format($best['nilai'], 4, '.', '') ?></strong>.
                 <?php if ($total >= 3): ?>
                     <br>Tiga induk terbaik:
-                    <?= e(implode(', ', array_map(fn($h) => $h['nama'] . ' (' . number_format($h['nilai'], 4, '.', '') . ')', array_slice($saw['hasil'], 0, 3)))) ?>.
+                    <?= e(implode(', ', array_map(fn($h) => $h['kode'] . ' (' . number_format($h['nilai'], 4, '.', '') . ')', array_slice($saw['hasil'], 0, 3)))) ?>.
                 <?php endif; ?>
             <?php else: $mine = $baris[0]; ?>
                 Induk terbaik milik Anda adalah <strong><?= e($mine['nama']) ?></strong>
@@ -195,7 +197,7 @@ $title = 'Laporan Peringkat Induk Ikan Gabus';
         <table class="table table-bordered">
             <thead>
                 <tr>
-                    <th>Kode Induk</th>
+                    <th>Kode</th>
                     <th>V<sub>i</sub></th>
                     <th>Peringkat SAW</th>
                     <th>Jumlah Telur</th>
@@ -207,7 +209,7 @@ $title = 'Laporan Peringkat Induk Ikan Gabus';
             <tbody>
             <?php foreach ($spearman['baris'] as $b): ?>
                 <tr>
-                    <td><?= e($b['nama']) ?></td>
+                    <td title="<?= e($b['nama']) ?>"><?= e($b['kode']) ?></td>
                     <td><?= number_format($b['nilai'], 4, '.', '') ?></td>
                     <td><?= format_angka($b['rank_saw'], 1) ?></td>
                     <td><?= format_angka($b['jumlah_telur']) ?></td>

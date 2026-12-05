@@ -26,6 +26,11 @@ function hitung_saw(PDO $pdo) {
         ORDER BY a.alternatif_id ASC
     ")->fetchAll(PDO::FETCH_ASSOC);
 
+    foreach ($alternatif as &$a) {
+        $a['kode'] = kode_alternatif($a['nama'], $a['alternatif_id']);
+    }
+    unset($a);
+
     $penilaian = ambil_penilaian($pdo);
 
     /* ---------- Validasi bobot ---------- */
@@ -93,6 +98,7 @@ function hitung_saw(PDO $pdo) {
     foreach ($alternatif as $a) {
         $hasil[] = [
             'alternatif_id' => (int)$a['alternatif_id'],
+            'kode'          => $a['kode'],
             'nama'          => $a['nama'],
             'user_id'       => $a['user_id'] !== null ? (int)$a['user_id'] : null,
             'pemilik'       => $a['pemilik'],
@@ -186,6 +192,7 @@ function hitung_spearman(array $saw) {
         $sum_d2 += $d2;
         $baris[] = [
             'alternatif_id' => $aid,
+            'kode'          => $h['kode'],
             'nama'          => $h['nama'],
             'nilai'         => $h['nilai'],
             'jumlah_telur'  => $h['jumlah_telur'],
@@ -223,6 +230,7 @@ function data_laporan_json(array $saw, array $hasil) {
         'hasil'           => array_map(fn($h) => [
             'peringkat'     => $h['peringkat'],
             'alternatif_id' => $h['alternatif_id'],
+            'kode'          => $h['kode'],
             'nama'          => $h['nama'],
             'nilai'         => round($h['nilai'], 6),
         ], array_values($hasil)),

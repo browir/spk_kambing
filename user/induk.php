@@ -58,7 +58,8 @@ $title = 'Penilaian Induk Ikan';
                     <thead>
                         <tr>
                             <th>No</th>
-                            <th>Kode Induk</th>
+                            <th>Kode</th>
+                                <th>Alternatif</th>
                             <?php foreach ($kriteria as $kr): ?>
                                 <th><?= e($kode[$kr['kriteria_id']]) ?><br><small><?= e($kr['nama']) ?></small></th>
                             <?php endforeach; ?>
@@ -72,7 +73,8 @@ $title = 'Penilaian Induk Ikan';
                             $jml = count($penMap[$aid] ?? []); ?>
                             <tr>
                                 <td><?= $i + 1 ?></td>
-                                <td class="fw-bold"><?= e($a['nama']) ?></td>
+                                <td class="fw-bold"><?= e(kode_alternatif($a['nama'], $a['alternatif_id'])) ?></td>
+                                <td class="text-start"><?= e($a['nama']) ?></td>
                                 <?php foreach ($kriteria as $kr):
                                     $v = $penMap[$aid][$kr['kriteria_id']] ?? null;
                                     $warn = $v !== null ? peringatan_ideal($kr, $v) : null; ?>
@@ -104,7 +106,7 @@ $title = 'Penilaian Induk Ikan';
                             </tr>
                         <?php endforeach; ?>
                         <?php if (!$induk): ?>
-                            <tr><td colspan="<?= 4 + count($kriteria) ?>" class="text-muted">Belum ada induk ikan yang didaftarkan admin atas nama Anda.</td></tr>
+                            <tr><td colspan="<?= 5 + count($kriteria) ?>" class="text-muted">Belum ada induk ikan yang didaftarkan admin atas nama Anda.</td></tr>
                         <?php endif; ?>
                     </tbody>
                 </table>
