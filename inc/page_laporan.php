@@ -8,6 +8,7 @@
  * - Tab Uji Spearman khusus admin.
  */
 require_once __DIR__ . '/saw.php';
+require_once __DIR__ . '/pemijahan.php';
 
 $is_admin = ($_SESSION['user']['role'] ?? '') === 'admin';
 $uid      = current_user_id();
@@ -35,6 +36,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['simpan'])) {
     }
     redirect('laporan.php');
 }
+
+/* ---------- Simpan ke folder pemijahan (snapshot) ---------- */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['simpan_folder'])) {
+    proses_simpan_ke_folder($pdo, $saw, 'laporan.php');
+}
+$folderTujuan     = daftar_folder_tujuan($pdo);
+$bisaSimpanFolder = $saw['siap'] && $baris;
 
 $spearman = ($is_admin && $tab === 'spearman' && $saw['siap']) ? hitung_spearman($saw) : null;
 
@@ -101,6 +109,7 @@ $title = 'Laporan Peringkat Induk Ikan Gabus';
                 <form method="post" class="d-inline" onsubmit="return confirm('Simpan laporan ini ke riwayat?');">
                     <button name="simpan" value="1" class="btn btn-success btn-sm">💾 Simpan Riwayat</button>
                 </form>
+                <?php include __DIR__ . '/form_simpan_pemijahan.php'; ?>
             <?php endif; ?>
             <?php if ($saw['siap']): ?>
                 <button onclick="window.print()" class="btn btn-primary btn-sm">🖨 Cetak / PDF</button>

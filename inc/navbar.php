@@ -55,6 +55,11 @@ $aktif = function (array $files) use ($current) {
             <span>Riwayat Laporan</span>
         </a>
 
+        <a href="pemijahan.php" class="<?= $aktif(['pemijahan.php', 'pemijahan_form.php', 'pemijahan_detail.php']) ?>">
+            <i class="fas fa-folder-open"></i>
+            <span>Folder Pemijahan</span>
+        </a>
+
         <a href="pengguna.php" class="<?= $aktif(['pengguna.php']) ?>">
             <i class="fas fa-user"></i>
             <span>Pengguna</span>
@@ -75,6 +80,11 @@ $aktif = function (array $files) use ($current) {
         <a href="riwayat_laporan.php" class="<?= $aktif(['riwayat_laporan.php']) ?>">
             <i class="fas fa-history"></i>
             <span>Riwayat Laporan</span>
+        </a>
+
+        <a href="pemijahan.php" class="<?= $aktif(['pemijahan.php', 'pemijahan_form.php', 'pemijahan_detail.php']) ?>">
+            <i class="fas fa-folder-open"></i>
+            <span>Folder Pemijahan</span>
         </a>
 
     <?php endif; ?>

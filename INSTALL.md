@@ -50,7 +50,8 @@ C:\xampp\htdocs\spk_ikan_gabus\
 ├── assets\
 ├── css\
 ├── database\
-│   └── gabus_app.sql
+│   ├── gabus_app.sql
+│   └── migrasi_pemijahan.sql
 ├── inc\
 │   └── config.php
 ├── user\
@@ -63,6 +64,8 @@ C:\xampp\htdocs\spk_ikan_gabus\
 
 ## 4. Buat dan Impor Database
 
+> **Sudah pernah instal versi lama dan ingin mempertahankan data?** Lewati langkah ini dan ikuti [bagian 4a](#4a-update-database-lama-migrasi-pemijahan).
+
 File `database/gabus_app.sql` sudah berisi perintah pembuatan database `gabus_app`, seluruh tabel, dan data awal. Anda tidak perlu membuat database secara manual.
 
 > **Perhatian:** file SQL ini menghapus tabel lama (`DROP TABLE IF EXISTS`) sebelum membuat ulang. Jika database `gabus_app` sudah berisi data penting, backup dulu sebelum mengimpor.
@@ -74,7 +77,8 @@ File `database/gabus_app.sql` sudah berisi perintah pembuatan database `gabus_ap
 3. Klik **Choose File**, pilih `C:\xampp\htdocs\spk_ikan_gabus\database\gabus_app.sql`.
 4. Klik **Import** (atau **Go**) di bagian bawah.
 5. Pastikan database `gabus_app` muncul di panel kiri dengan tabel:
-   `users`, `kriteria`, `sub_kriteria`, `alternatif`, `penilaian`, `laporan`.
+   `users`, `kriteria`, `sub_kriteria`, `alternatif`, `penilaian`, `laporan`,
+   `pemijahan`, `pemijahan_detail`, `pemijahan_nilai`.
 
 **Cara B — lewat command line:**
 
@@ -84,6 +88,41 @@ C:\xampp\mysql\bin\mysql -u root < database\gabus_app.sql
 ```
 
 Jika user `root` memakai password, tambahkan `-p` lalu masukkan password saat diminta.
+
+> Instalasi baru **tidak perlu** menjalankan `migrasi_pemijahan.sql`. Tabel pemijahan sudah termasuk di `gabus_app.sql`.
+
+---
+
+## 4a. Update Database Lama (Migrasi Pemijahan)
+
+Bagian ini hanya untuk database `gabus_app` yang sudah berjalan sebelum fitur **Folder Pemijahan** ditambahkan.
+
+File `database/migrasi_pemijahan.sql` menambah 3 tabel baru tanpa mengubah tabel atau data yang sudah ada:
+
+| Tabel | Isi |
+|---|---|
+| `pemijahan` | Folder (periode) pemilihan induk untuk pemijahan |
+| `pemijahan_detail` | Snapshot hasil SAW per alternatif dalam folder |
+| `pemijahan_nilai` | Snapshot nilai kriteria per alternatif dalam folder |
+
+File ini aman dijalankan ulang (`CREATE TABLE IF NOT EXISTS`). Tetap disarankan backup database dulu.
+
+**Cara A — lewat phpMyAdmin:**
+
+1. Buka <http://localhost/phpmyadmin>.
+2. Klik tab **Import**.
+3. Pilih `C:\xampp\htdocs\spk_ikan_gabus\database\migrasi_pemijahan.sql`.
+4. Klik **Import** (atau **Go**).
+5. Pastikan tabel `pemijahan`, `pemijahan_detail`, dan `pemijahan_nilai` muncul di database `gabus_app`.
+
+**Cara B — lewat command line:**
+
+```bash
+cd C:\xampp\htdocs\spk_ikan_gabus
+C:\xampp\mysql\bin\mysql -u root < database\migrasi_pemijahan.sql
+```
+
+> **Jangan** impor ulang `gabus_app.sql` untuk update. File itu menghapus semua tabel dan data lama.
 
 ---
 
@@ -125,8 +164,8 @@ Ubah hanya jika:
    | Pembudidaya (user) | `pembudidaya` | `pembudidaya123` |
 
 4. Setelah login:
-   - **Admin** diarahkan ke `admin/dashboard.php` (kelola kriteria, sub kriteria, data induk, pengguna, perhitungan SAW, laporan).
-   - **Pembudidaya** diarahkan ke `user/dashboard.php` (input nilai induk, lihat laporan dan riwayat).
+   - **Admin** diarahkan ke `admin/dashboard.php` (kelola kriteria, sub kriteria, data induk, pengguna, perhitungan SAW, folder pemijahan, laporan).
+   - **Pembudidaya** diarahkan ke `user/dashboard.php` (input nilai induk, folder pemijahan, lihat laporan dan riwayat).
 
 > **Penting:** segera ganti password kedua akun awal lewat menu **Ubah Kata Sandi** setelah login pertama. Password default tercantum di file SQL publik, jadi siapa pun yang membaca repository bisa mengetahuinya.
 
@@ -139,6 +178,12 @@ Ubah hanya jika:
 - Pastikan database `gabus_app` sudah diimpor (langkah 4).
 - Cocokkan `$DB_USER`, `$DB_PASS`, dan `$DB_PORT` di `inc/config.php` dengan pengaturan MySQL Anda.
 - Detail error tercatat di `C:\xampp\apache\logs\error.log`.
+
+**Menu Pemijahan error, misalnya `Table 'gabus_app.pemijahan' doesn't exist`**
+- Database dibuat dari versi lama. Jalankan `database/migrasi_pemijahan.sql` (langkah 4a).
+
+**Migrasi gagal dengan error foreign key (`errno: 150`)**
+- Tabel `users`, `alternatif`, atau `kriteria` belum ada atau bukan InnoDB. Pastikan database lama sudah diimpor lengkap sebelum migrasi.
 
 **Apache tidak bisa start (port 80 atau 443 sudah dipakai)**
 - Tutup aplikasi yang memakai port tersebut (Skype, IIS, VMware, dan sejenisnya), atau
@@ -164,6 +209,7 @@ Ubah hanya jika:
 1. Instal XAMPP, start Apache + MySQL
 2. Salin folder proyek ke C:\xampp\htdocs\spk_ikan_gabus
 3. Impor database\gabus_app.sql lewat phpMyAdmin
+   (database lama? cukup impor database\migrasi_pemijahan.sql)
 4. (Opsional) sesuaikan inc\config.php
 5. Buka http://localhost/spk_ikan_gabus/
 6. Login, lalu ganti password:

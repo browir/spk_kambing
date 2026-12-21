@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../inc/auth.php';
 require_role('admin');
 require_once __DIR__ . '/../inc/saw.php';
+require_once __DIR__ . '/../inc/pemijahan.php';
 
 $saw   = hitung_saw($pdo);
 $pesan = pesan_saw_belum_siap($saw);
@@ -17,6 +18,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['simpan_laporan'])) {
     }
     redirect('perhitungan.php');
 }
+
+/* ---------- Simpan ke folder pemijahan (snapshot) ---------- */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['simpan_folder'])) {
+    proses_simpan_ke_folder($pdo, $saw, 'perhitungan.php');
+}
+$folderTujuan     = daftar_folder_tujuan($pdo);
+$bisaSimpanFolder = $saw['siap'];
 
 $kriteria = $saw['kriteria'];
 $kode     = $saw['kode_kriteria'];
@@ -204,12 +212,15 @@ $title = 'Perhitungan SAW';
         <div class="card mb-4">
             <div class="card-header bg-warning fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span>Tahap 4 – Peringkat</span>
+                <div class="d-flex gap-1 flex-wrap align-items-center">
                 <form method="post" class="m-0">
                     <button name="simpan_laporan" value="1" class="btn btn-success btn-sm" <?= $saw['siap'] ? '' : 'disabled' ?>
                             onclick="return confirm('Simpan hasil peringkat ini ke laporan?');">
                         <i class="fas fa-save me-1"></i> Simpan ke Laporan
                     </button>
                 </form>
+                <?php include __DIR__ . '/../inc/form_simpan_pemijahan.php'; ?>
+                </div>
             </div>
             <div class="card-body table-responsive">
                 <table class="table table-bordered table-hover">
